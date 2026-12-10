@@ -5,6 +5,7 @@ const { app } = require('./index.js');
 const {
   db,
   createUserTable,
+  createSessionTable,
   createPickupAddressTable,
   createPricingRuleTable,
   createDeliveryRunTable,
@@ -17,14 +18,12 @@ dotenv.config();
 
 async function startServer() {
   try {
-    // Stop early with a clear message if the login secret is missing or too short.
-    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-      throw new Error('JWT_SECRET in .env must be at least 32 characters long');
-    }
-
     // Parents first, children after (foreign keys need the parent table to exist).
     await db.query(createUserTable);
     console.log('Users table created or already exists.');
+
+    await db.query(createSessionTable);
+    console.log('Sessions table created or already exists.');
 
     await db.query(createPickupAddressTable);
     console.log('Pickup addresses table created or already exists.');
