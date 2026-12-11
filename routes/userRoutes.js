@@ -1,27 +1,17 @@
 // routes/userRoutes.js
-// Every user-management route is admin only (verifyAdmin = logged in + role admin).
+// A logged-in user managing their OWN account. Any role may use these.
+// (View your account: GET /api/v1/auth/me)
 
 const express = require('express');
-const {
-    getAllUsers,
-    getUserById,
-    createStaffUser,
-    updateUserStatus
-} = require('../controllers/userController');
-const { verifyAdmin } = require('../middlewares/authMiddlewares');
+const { updateMyProfile, changeMyPassword } = require('../controllers/userController');
+const { verifySession } = require('../middlewares/authMiddlewares');
 
 const userRouter = express.Router();
 
-// List users (optional filter: ?role=driver)
-userRouter.get('/', verifyAdmin, getAllUsers);
+// Must be logged in for everything below
+userRouter.use(verifySession);
 
-// Create a driver, warehouse staff or admin account
-userRouter.post('/', verifyAdmin, createStaffUser);
-
-// Get one user
-userRouter.get('/:id', verifyAdmin, getUserById);
-
-// Activate or deactivate an account
-userRouter.patch('/:id/status', verifyAdmin, updateUserStatus);
+userRouter.patch('/me', updateMyProfile);
+userRouter.patch('/me/password', changeMyPassword);
 
 module.exports = userRouter;

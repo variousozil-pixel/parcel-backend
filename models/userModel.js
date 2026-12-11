@@ -51,6 +51,25 @@ async function setActive(id, isActive) {
     return result.affectedRows; // 0 = no such user
 }
 
+// The user edits their own name / phone (email and role can't be changed here).
+async function updateProfile(id, { name, phone }) {
+    const [result] = await db.query(
+        'UPDATE users SET name = ?, phone = ? WHERE id = ?',
+        [name, phone || null, id]
+    );
+    return result.affectedRows;
+}
+
+// For "change password" only: the current hash, to check the old password.
+async function findPasswordHashById(id) {
+    const [rows] = await db.query('SELECT password_hash FROM users WHERE id = ?', [id]);
+    return rows[0] ? rows[0].password_hash : null;
+}
+
+async function updatePassword(id, passwordHash) {
+    await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+}
+
 async function recordFailedLogin(id) {
     await db.query(
         'UPDATE users SET failed_login_attempts = failed_login_attempts + 1 WHERE id = ?',
@@ -80,6 +99,9 @@ module.exports = {
     findAll,
     create,
     setActive,
+    updateProfile,
+    findPasswordHashById,
+    updatePassword,
     recordFailedLogin,
     lockAccount,
     resetFailedLogins

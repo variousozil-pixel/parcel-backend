@@ -50,6 +50,15 @@ async function revokeAllForUser(userId) {
     );
 }
 
+// End every OTHER session of a user, keep the current one
+// (used after a password change: other devices are logged out).
+async function revokeAllForUserExcept(userId, keepSessionId) {
+    await db.query(
+        'UPDATE sessions SET revoked_at = NOW() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL',
+        [userId, keepSessionId]
+    );
+}
+
 // For the admin: everyone who is logged in right now.
 async function findActive() {
     const [rows] = await db.query(
@@ -69,5 +78,6 @@ module.exports = {
     touch,
     revoke,
     revokeAllForUser,
+    revokeAllForUserExcept,
     findActive
 };

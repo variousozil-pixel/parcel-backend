@@ -1,122 +1,67 @@
 // controllers/userController.js
-// User management - ADMIN ONLY (the routes check this with verifyAdmin).
-// Replaces the template's userController, which had SQL injection in
-// update/delete, stored new passwords without hashing and returned password hashes.
+// What ANY logged-in user can do to their OWN account (sender, driver,
+// warehouse or admin). The id always comes from the session (req.user.id),
+// never from the URL, so nobody can edit someone else's account.
+// Admin-only user management is in adminController.js.
 
 const bcrypt = require('bcrypt');
 const userModel = require('../models/userModel');
 const sessionModel = require('../models/sessionModel');
 const { logEvent } = require('../models/auditLogModel');
-const { cleanText, sanitizeEmail, validateRegistration, toPositiveInt } = require('../utils/validators');
+const { cleanText, isValidText, isValidPhone, isStrongPassword } = require('../utils/validators');
 
 const BCRYPT_ROUNDS = 12;
-const STAFF_ROLES = ['driver', 'warehouse', 'admin']; // senders register themselves
-const ALL_ROLES = ['sender', ...STAFF_ROLES];
 
-// GET /api/v1/users?role=driver
-const getAllUsers = async (req, res) => {
-    const role = req.query.role;
-    if (role && !ALL_ROLES.includes(role)) {
-        return res.status(400).json({ message: `role must be one of: ${ALL_ROLES.join(', ')}` });
-    }
-    const users = await userModel.findAll(role || null);
-    return res.status(200).json({ count: users.length, users });
-};
-
-// GET /api/v1/users/:id
-const getUserById = async (req, res) => {
-    const id = toPositiveInt(req.params.id);
-    if (!id) {
-        return res.status(400).json({ message: 'User id must be a positive whole number' });
-    }
-    const user = await userModel.findById(id);
-    if (!user) {
-        return res.status(404).json({ message: 'User not found' });
-    }
-    return res.status(200).json({ user });
-};
-
-// POST /api/v1/users  - admin creates a driver, warehouse staff or admin account
-const createStaffUser = async (req, res) => {
+// PATCH /api/v1/users/me  { "name": "...", "phone": "..." }
+const updateMyProfile = async (req, res) => {
     const name = cleanText(req.body.name);
-    const email = sanitizeEmail(req.body.email);
     const phone = cleanText(req.body.phone);
-    const password = req.body.password;
-    const role = req.body.role;
 
-    if (!STAFF_ROLES.includes(role)) {
-        return res.status(400).json({ message: `role must be one of: ${STAFF_ROLES.join(', ')}` });
+    if (!isValidText(name, 2, 100)) {
+        return res.status(400).json({ message: 'Name must be 2 to 100 characters' });
     }
-    const error = validateRegistration({ name, email, password, phone });
-    if (error) {
-        return res.status(400).json({ message: error });
+    if (phone && !isValidPhone(phone)) {
+        return res.status(400).json({ message: 'Phone must be 8 to 15 digits' });
     }
 
-    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-
-    let userId;
-    try {
-        userId = await userModel.create({ name, email, passwordHash, phone, role });
-    } catch (err) {
-        if (err.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ message: 'An account with this email already exists' });
-        }
-        throw err;
-    }
-
-    await logEvent({
-        userId: req.user.id,
-        eventType: 'ADMIN_CREATE_USER',
-        details: `Created ${role} account #${userId}`,
-        ip: req.ip
-    });
-
-    return res.status(201).json({
-        message: 'Account created successfully',
-        user: { id: userId, name, email, phone: phone || null, role }
-    });
+    await userModel.updateProfile(req.user.id, { name, phone });
+    const user = await userModel.findById(req.user.id);
+    return res.status(200).json({ message: 'Profile updated', user });
 };
 
-// PATCH /api/v1/users/:id/status  { "isActive": false }
-// Deactivating is safer than deleting: their shipments and history stay intact.
-const updateUserStatus = async (req, res) => {
-    const id = toPositiveInt(req.params.id);
-    if (!id) {
-        return res.status(400).json({ message: 'User id must be a positive whole number' });
+// PATCH /api/v1/users/me/password  { "currentPassword": "...", "newPassword": "..." }
+const changeMyPassword = async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+        return res.status(400).json({ message: 'Please enter your current password' });
     }
-    if (typeof req.body.isActive !== 'boolean') {
-        return res.status(400).json({ message: 'isActive must be true or false' });
+    if (!isStrongPassword(newPassword)) {
+        return res.status(400).json({
+            message: 'New password must have 8+ characters with upper case, lower case, a number and a special character'
+        });
     }
-    if (id === req.user.id) {
-        return res.status(400).json({ message: 'You cannot change the status of your own account' });
+    if (newPassword === currentPassword) {
+        return res.status(400).json({ message: 'New password must be different from the current one' });
     }
 
-    const changed = await userModel.setActive(id, req.body.isActive);
-    if (changed === 0) {
-        return res.status(404).json({ message: 'User not found' });
+    // Must prove it's really them: someone who finds an unlocked laptop
+    // should not be able to change the password.
+    const currentHash = await userModel.findPasswordHashById(req.user.id);
+    const isMatch = currentHash && await bcrypt.compare(currentPassword, currentHash);
+    if (!isMatch) {
+        await logEvent({ userId: req.user.id, eventType: 'PASSWORD_CHANGE_FAILED', ip: req.ip });
+        return res.status(401).json({ message: 'Current password is incorrect' });
     }
 
-    // Deactivated -> end all their sessions straight away, so they are logged
-    // out everywhere now (not when their cookie would have expired).
-    if (!req.body.isActive) {
-        await sessionModel.revokeAllForUser(id);
-    }
+    const newHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await userModel.updatePassword(req.user.id, newHash);
 
-    await logEvent({
-        userId: req.user.id,
-        eventType: req.body.isActive ? 'ADMIN_ACTIVATE_USER' : 'ADMIN_DEACTIVATE_USER',
-        details: `User #${id}`,
-        ip: req.ip
-    });
+    // Log out every other device, keep this one logged in.
+    await sessionModel.revokeAllForUserExcept(req.user.id, req.user.sessionId);
 
-    return res.status(200).json({
-        message: req.body.isActive ? 'Account activated' : 'Account deactivated'
-    });
+    await logEvent({ userId: req.user.id, eventType: 'PASSWORD_CHANGED', ip: req.ip });
+    return res.status(200).json({ message: 'Password changed. Other devices have been logged out.' });
 };
 
-module.exports = {
-    getAllUsers,
-    getUserById,
-    createStaffUser,
-    updateUserStatus
-};
+module.exports = { updateMyProfile, changeMyPassword };
