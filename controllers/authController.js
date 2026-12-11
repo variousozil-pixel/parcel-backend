@@ -94,11 +94,6 @@ const loginUser = async (req, res) => {
         return res.status(401).json({ message: invalidMessage });
     }
 
-    if (!user.is_active) {
-        await logEvent({ userId: user.id, eventType: 'LOGIN_BLOCKED', details: 'Account deactivated', ip: req.ip });
-        return res.status(403).json({ message: 'This account has been deactivated. Please contact support.' });
-    }
-
     // Account lockout: still locked?
     if (user.locked_until && new Date(user.locked_until) > new Date()) {
         await logEvent({ userId: user.id, eventType: 'LOGIN_BLOCKED', details: 'Account locked', ip: req.ip });
@@ -119,6 +114,14 @@ const loginUser = async (req, res) => {
 
         await logEvent({ userId: user.id, eventType: 'LOGIN_FAILED', details: `Wrong password (attempt ${attempts})`, ip: req.ip });
         return res.status(401).json({ message: invalidMessage });
+    }
+
+    // Only say "deactivated" AFTER the password is correct. If we said it
+    // earlier, anyone could type a random password and find out that an
+    // email is registered (account enumeration).
+    if (!user.is_active) {
+        await logEvent({ userId: user.id, eventType: 'LOGIN_BLOCKED', details: 'Account deactivated', ip: req.ip });
+        return res.status(403).json({ message: 'This account has been deactivated. Please contact support.' });
     }
 
     // Success
