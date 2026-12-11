@@ -1,7 +1,11 @@
 // server.js
 // Same structure as the lab template: create the tables, then start listening.
 
+const http = require('http');
+const https = require('https');
+const fs = require('fs');
 const { app } = require('./index.js');
+const { attachLiveUpdates } = require('./utils/liveUpdates');
 const {
   db,
   createUserTable,
@@ -46,8 +50,25 @@ async function startServer() {
     const port = Number(process.env.PORT) || 5000;
     const host = process.env.SERVER_HOST || '127.0.0.1';
 
-    app.listen(port, host, () => {
-      console.log(`Server is running at http://${host}:${port}`);
+    // HTTPS when a certificate is configured, otherwise plain HTTP (local testing).
+    // We create the server ourselves (instead of app.listen) so the same server
+    // can also accept WebSocket connections for live updates.
+    const useHttps = Boolean(process.env.HTTPS_KEY_PATH && process.env.HTTPS_CERT_PATH);
+    const server = useHttps
+      ? https.createServer({
+          key: fs.readFileSync(process.env.HTTPS_KEY_PATH),
+          cert: fs.readFileSync(process.env.HTTPS_CERT_PATH)
+        }, app)
+      : http.createServer(app);
+
+    attachLiveUpdates(server, {
+      allowedOrigins: (process.env.FRONTEND_ORIGIN || 'http://127.0.0.1:5500').split(',')
+    });
+
+    server.listen(port, host, () => {
+      const scheme = useHttps ? 'https' : 'http';
+      console.log(`Server is running at ${scheme}://${host}:${port}`);
+      console.log(`Live updates (WebSocket) at ${useHttps ? 'wss' : 'ws'}://${host}:${port}/ws`);
     });
   } catch (error) {
     console.error('Error initializing the database:', error.message);
