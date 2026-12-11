@@ -140,6 +140,41 @@ async function getHistory(id) {
     return rows;
 }
 
+// Notifications (HTTP polling): status changes newer than afterId that this
+// user is allowed to see. The history table's id only goes up, so the browser
+// just remembers the last id it saw and asks "anything after this?".
+//   sender    -> changes to their own parcels
+//   driver    -> changes to parcels they collect or deliver
+//   admin / warehouse -> every change
+async function findUpdatesSince(afterId, user) {
+    let where = 'h.id > ?';
+    const values = [afterId];
+    if (user.role === 'sender') {
+        where += ' AND s.sender_id = ?';
+        values.push(user.id);
+    } else if (user.role === 'driver') {
+        where += ' AND (s.pickup_driver_id = ? OR r.driver_id = ?)';
+        values.push(user.id, user.id);
+    }
+    const [rows] = await db.query(
+        `SELECT h.id, s.tracking_number, h.new_status AS status, h.note, h.created_at
+         FROM shipment_status_history AS h
+         JOIN shipments AS s ON h.shipment_id = s.id
+         LEFT JOIN delivery_runs AS r ON s.delivery_run_id = r.id
+         WHERE ${where}
+         ORDER BY h.id
+         LIMIT 50`,
+        values
+    );
+    return rows;
+}
+
+// The newest history id, so a page that just opened starts from "now".
+async function getLatestHistoryId() {
+    const [[row]] = await db.query('SELECT COALESCE(MAX(id), 0) AS latest FROM shipment_status_history');
+    return row.latest;
+}
+
 // Admin dashboard numbers
 async function getStats() {
     const [byStatus] = await db.query('SELECT status, COUNT(*) AS total FROM shipments GROUP BY status');
@@ -155,5 +190,6 @@ async function getStats() {
 
 module.exports = {
     create, findById, findAllBySender, findByStatuses, findAll, findForDriver,
-    findByTrackingNumber, changeStatus, addHistory, getHistory, getStats
+    findByTrackingNumber, changeStatus, addHistory, getHistory, getStats,
+    findUpdatesSince, getLatestHistoryId
 };
