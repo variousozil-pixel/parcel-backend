@@ -1,0 +1,59 @@
+// utils/validators.js
+// Small, reusable input-checking functions. They are "pure" (no database, no req/res),
+// which makes them easy to unit test (see tests/validators.test.js).
+// Based on the lab's validators, with a few additions for this project.
+
+// Trim spaces. Used for names, cities, etc.
+const cleanText = (value) => (typeof value === 'string' ? value.trim() : '');
+
+// Trim + lowercase. Used for emails so "Sara@X.com" and "sara@x.com" are the same account.
+const sanitizeEmail = (value) => cleanText(value).toLowerCase();
+
+const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return typeof email === 'string' && email.length <= 255 && emailRegex.test(email);
+};
+
+// Password policy: 8+ characters with upper, lower, number and special character.
+const isStrongPassword = (password) => {
+    if (typeof password !== 'string' || password.length > 72) return false; // bcrypt reads max 72 bytes
+    const passRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+    return passRegex.test(password);
+};
+
+// Egyptian-style phone: optional +, then 8 to 15 digits.
+const isValidPhone = (phone) => typeof phone === 'string' && /^\+?\d{8,15}$/.test(phone);
+
+// Text between min and max characters after trimming.
+const isValidText = (value, min, max) => {
+    const text = cleanText(value);
+    return text.length >= min && text.length <= max;
+};
+
+// Positive whole number, e.g. an id from the URL: "/parcels/5".
+const toPositiveInt = (value) => {
+    const n = Number(value);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+};
+
+// Returns the first error message found, or null if everything is valid.
+const validateRegistration = ({ name, email, password, phone }) => {
+    if (!isValidText(name, 2, 100)) return 'Name must be 2 to 100 characters';
+    if (!isValidEmail(email)) return 'Please enter a valid email address';
+    if (!isStrongPassword(password)) {
+        return 'Password must have 8+ characters with upper case, lower case, a number and a special character';
+    }
+    if (phone && !isValidPhone(phone)) return 'Phone must be 8 to 15 digits';
+    return null;
+};
+
+module.exports = {
+    cleanText,
+    sanitizeEmail,
+    isValidEmail,
+    isStrongPassword,
+    isValidPhone,
+    isValidText,
+    toPositiveInt,
+    validateRegistration
+};

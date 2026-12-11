@@ -34,6 +34,23 @@ const createUserTable = `CREATE TABLE IF NOT EXISTS users (
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 )`;
 
+// 1b. SESSIONS - server-side login sessions. One row per login on one device.
+//    The cookie holds a random token; this table stores only its SHA-256 hash.
+//    The server can see every active session and end any of them (logout,
+//    admin force-logout, or when an account is deactivated).
+const createSessionTable = `CREATE TABLE IF NOT EXISTS sessions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        token_hash CHAR(64) NOT NULL UNIQUE,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_seen_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL,
+        revoked_at DATETIME NULL,
+        ip_address VARCHAR(45) NULL,
+        user_agent VARCHAR(255) NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)`;
+
 // 2. PICKUP ADDRESSES - a sender's saved addresses (one sender -> many addresses).
 const createPickupAddressTable = `CREATE TABLE IF NOT EXISTS pickup_addresses (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -131,6 +148,7 @@ const createAuditLogTable = `CREATE TABLE IF NOT EXISTS audit_logs (
 module.exports = {
     db,
     createUserTable,
+    createSessionTable,
     createPickupAddressTable,
     createPricingRuleTable,
     createDeliveryRunTable,
