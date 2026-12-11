@@ -18,6 +18,8 @@ const userRouter = require('./routes/userRoutes');
 const adminRouter = require('./routes/adminRoutes');
 const addressRouter = require('./routes/addressRoutes');
 const pricingRouter = require('./routes/pricingRoutes');
+const shipmentRouter = require('./routes/shipmentRoutes');
+const trackingRouter = require('./routes/trackingRoutes');
 const { apiLimiter } = require('./middlewares/rateLimiters');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
@@ -46,6 +48,8 @@ app.use('/api/v1/users', userRouter);
 app.use('/api/v1/admin', adminRouter);
 app.use('/api/v1/addresses', addressRouter);
 app.use('/api/v1/pricing', pricingRouter);
+app.use('/api/v1/shipments', shipmentRouter);
+app.use('/api/v1/track', trackingRouter);
 
 // Nothing matched -> 404, then the error handler (always last)
 app.use(notFound);
