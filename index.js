@@ -16,6 +16,7 @@ dotenv.config();
 const authRouter = require('./routes/authRoutes');
 const userRouter = require('./routes/userRoutes');
 const adminRouter = require('./routes/adminRoutes');
+const addressRouter = require('./routes/addressRoutes');
 const { apiLimiter } = require('./middlewares/rateLimiters');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
@@ -42,6 +43,7 @@ app.get('/api/v1/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/users', userRouter);
 app.use('/api/v1/admin', adminRouter);
+app.use('/api/v1/addresses', addressRouter);
 
 // Nothing matched -> 404, then the error handler (always last)
 app.use(notFound);
