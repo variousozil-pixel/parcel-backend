@@ -8,7 +8,6 @@ const pricingModel = require('../models/pricingModel');
 const { getZone, calculatePrice } = require('../utils/pricing');
 const { canTransition } = require('../utils/shipmentStatus');
 const { generateTrackingNumber, generateConfirmationCode, isValidTrackingNumber } = require('../utils/trackingCodes');
-const { notifyStatusChange } = require('../utils/shipmentEvents');
 const { cleanText, toPositiveInt, validateRecipient, isValidText } = require('../utils/validators');
 
 // POST /api/v1/shipments
@@ -128,7 +127,6 @@ const cancelShipment = async (req, res) => {
     const changed = await shipmentModel.changeStatus(shipment.id, shipment.status, 'cancelled', req.user.id, 'Cancelled by sender');
     if (!changed) return res.status(409).json({ message: 'The shipment changed in the meantime, please refresh' });
 
-    notifyStatusChange(shipment, 'cancelled');
     return res.status(200).json({ message: 'Shipment cancelled' });
 };
 
