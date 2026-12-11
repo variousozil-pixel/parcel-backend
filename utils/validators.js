@@ -47,6 +47,17 @@ const validateRegistration = ({ name, email, password, phone }) => {
     return null;
 };
 
+// Checks a pickup address. Returns the first error message, or null if valid.
+const validateAddress = ({ label, governorate, city, street, building, contactPhone }) => {
+    if (!isValidText(label, 2, 50)) return 'Label must be 2 to 50 characters (e.g. Home, Shop)';
+    if (!isValidText(governorate, 2, 50)) return 'Governorate must be 2 to 50 characters';
+    if (!isValidText(city, 2, 100)) return 'City must be 2 to 100 characters';
+    if (!isValidText(street, 3, 255)) return 'Street must be 3 to 255 characters';
+    if (!isValidText(building, 1, 100)) return 'Building must be 1 to 100 characters';
+    if (!isValidPhone(contactPhone)) return 'Contact phone must be 8 to 15 digits';
+    return null;
+};
+
 module.exports = {
     cleanText,
     sanitizeEmail,
@@ -55,5 +66,6 @@ module.exports = {
     isValidPhone,
     isValidText,
     toPositiveInt,
-    validateRegistration
+    validateRegistration,
+    validateAddress
 };

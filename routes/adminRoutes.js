@@ -12,6 +12,7 @@ const {
     getActiveSessions,
     revokeSession
 } = require('../controllers/adminController');
+const { setPriceRule, deletePriceRule } = require('../controllers/pricingController');
 const { verifyAdmin } = require('../middlewares/authMiddlewares');
 
 const adminRouter = express.Router();
@@ -28,5 +29,9 @@ adminRouter.patch('/users/:id/status', updateUserStatus);  // { "isActive": fals
 // Session monitoring
 adminRouter.get('/sessions', getActiveSessions);           // who is logged in now
 adminRouter.patch('/sessions/:id/revoke', revokeSession);  // force-logout
+
+// Prices (listing them is public: GET /api/v1/pricing)
+adminRouter.put('/pricing/:ruleKey', setPriceRule);        // create or change a price
+adminRouter.delete('/pricing/:ruleKey', deletePriceRule);
 
 module.exports = adminRouter;

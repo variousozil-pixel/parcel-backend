@@ -11,7 +11,8 @@ const {
     isStrongPassword,
     isValidPhone,
     toPositiveInt,
-    validateRegistration
+    validateRegistration,
+    validateAddress
 } = require('../utils/validators');
 
 test('sanitizeEmail trims spaces and lowercases', () => {
@@ -57,4 +58,16 @@ test('validateRegistration returns the first problem, or null when valid', () =>
     assert.match(validateRegistration({ ...good, password: 'weak' }), /Password/);
     assert.match(validateRegistration({ ...good, phone: 'abc' }), /Phone/);
     assert.strictEqual(validateRegistration({ ...good, phone: '' }), null); // phone is optional
+});
+
+test('validateAddress checks every pickup address field', () => {
+    const good = {
+        label: 'Shop', governorate: 'Cairo', city: 'Nasr City',
+        street: '12 Abbas El Akkad St', building: 'Building 5, Flat 3', contactPhone: '01012345678'
+    };
+    assert.strictEqual(validateAddress(good), null);
+    assert.match(validateAddress({ ...good, label: '' }), /Label/);
+    assert.match(validateAddress({ ...good, city: 'C' }), /City/);
+    assert.match(validateAddress({ ...good, street: '' }), /Street/);
+    assert.match(validateAddress({ ...good, contactPhone: '123' }), /phone/);
 });
