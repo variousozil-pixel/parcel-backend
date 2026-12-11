@@ -58,6 +58,20 @@ const validateAddress = ({ label, governorate, city, street, building, contactPh
     return null;
 };
 
+// Checks the buyer's (recipient's) details when booking a shipment.
+const validateRecipient = ({ name, phone, governorate, city, street, building }) => {
+    if (!isValidText(name, 2, 100)) return 'Recipient name must be 2 to 100 characters';
+    if (!isValidPhone(phone)) return 'Recipient phone must be 8 to 15 digits';
+    if (!isValidText(governorate, 2, 50)) return 'Recipient governorate must be 2 to 50 characters';
+    if (!isValidText(city, 2, 100)) return 'Recipient city must be 2 to 100 characters';
+    if (!isValidText(street, 3, 255)) return 'Recipient street must be 3 to 255 characters';
+    if (!isValidText(building, 1, 100)) return 'Recipient building must be 1 to 100 characters';
+    return null;
+};
+
+// Seal number printed on the company's tamper-proof bag, e.g. "SEAL-00123".
+const isValidSealNumber = (value) => typeof value === 'string' && /^[A-Za-z0-9-]{4,30}$/.test(value);
+
 module.exports = {
     cleanText,
     sanitizeEmail,
@@ -67,5 +81,7 @@ module.exports = {
     isValidText,
     toPositiveInt,
     validateRegistration,
-    validateAddress
+    validateAddress,
+    validateRecipient,
+    isValidSealNumber
 };
