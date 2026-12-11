@@ -13,6 +13,15 @@ const {
     revokeSession
 } = require('../controllers/adminController');
 const { setPriceRule, deletePriceRule } = require('../controllers/pricingController');
+const {
+    getAllShipments,
+    getShipmentDetails,
+    assignPickupDriver,
+    createDeliveryRun,
+    getDeliveryRuns,
+    getDashboard,
+    getSecurityLog
+} = require('../controllers/operationsController');
 const { verifyAdmin } = require('../middlewares/authMiddlewares');
 
 const adminRouter = express.Router();
@@ -33,5 +42,16 @@ adminRouter.patch('/sessions/:id/revoke', revokeSession);  // force-logout
 // Prices (listing them is public: GET /api/v1/pricing)
 adminRouter.put('/pricing/:ruleKey', setPriceRule);        // create or change a price
 adminRouter.delete('/pricing/:ruleKey', deletePriceRule);
+
+// Shipments and deliveries
+adminRouter.get('/shipments', getAllShipments);                     // ?status=requested
+adminRouter.get('/shipments/:id', getShipmentDetails);
+adminRouter.patch('/shipments/:id/assign-pickup', assignPickupDriver); // { driverId }
+adminRouter.post('/delivery-runs', createDeliveryRun);             // { driverId, shipmentIds }
+adminRouter.get('/delivery-runs', getDeliveryRuns);
+
+// Monitoring
+adminRouter.get('/dashboard', getDashboard);
+adminRouter.get('/security-log', getSecurityLog);                  // ?limit=50
 
 module.exports = adminRouter;
