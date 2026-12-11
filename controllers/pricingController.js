@@ -10,7 +10,8 @@ const { cleanText, isValidText } = require('../utils/validators');
 
 // GET /api/v1/pricing  (public)
 const getPriceList = async (req, res) => {
-    const rules = await pricingModel.findAll();
+    // MySQL returns DECIMAL columns as text ("30.00"), so turn them into numbers
+    const rules = (await pricingModel.findAll()).map((r) => ({ ...r, amount: Number(r.amount) }));
     const missing = RULE_KEYS.filter((key) => !rules.some((r) => r.rule_key === key));
     return res.status(200).json({ rules, missing });
 };
