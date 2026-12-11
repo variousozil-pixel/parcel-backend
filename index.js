@@ -1,0 +1,52 @@
+// index.js
+// Builds the Express app, like the lab template: middleware first, then routes.
+// Changes from the template:
+//   - the strict rate limit (5 per 15 min) now only protects login/register;
+//     the whole API gets a relaxed limit instead, so normal use is not blocked
+//   - JSON bodies are limited to 10kb and compressed bodies are refused (Node2Shell)
+//   - routes use the versioned /api/v1 prefix (Lecture 3)
+//   - a 404 handler and an error handler are added at the end
+
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const cors = require('cors');
+const dotenv = require('dotenv');
+dotenv.config();
+
+const authRouter = require('./routes/authRoutes');
+const userRouter = require('./routes/userRoutes');
+const sessionRouter = require('./routes/sessionRoutes');
+const { apiLimiter } = require('./middlewares/rateLimiters');
+const { notFound, errorHandler } = require('./middlewares/errorHandler');
+
+// Create an instance of the Express application
+const app = express();
+
+// Do not advertise that we use Express
+app.disable('x-powered-by');
+
+// Parse JSON request bodies (max 10kb, no compressed bodies)
+app.use(express.json({ limit: '10kb', inflate: false }));
+
+// Only our frontend may call the API from a browser, with cookies (Lab 11)
+app.use(cors({
+  origin: process.env.FRONTEND_ORIGIN || 'http://127.0.0.1:5500',
+  credentials: true
+}));
+
+app.use(cookieParser());
+app.use('/api', apiLimiter);
+
+// Routes
+app.get('/api/v1/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/users', userRouter);
+app.use('/api/v1/sessions', sessionRouter);
+
+// Nothing matched -> 404, then the error handler (always last)
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = {
+  app,
+};
