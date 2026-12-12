@@ -67,7 +67,8 @@ test('validateAddress checks every pickup address field', () => {
     };
     assert.strictEqual(validateAddress(good), null);
     assert.match(validateAddress({ ...good, label: '' }), /Label/);
-    assert.match(validateAddress({ ...good, city: 'C' }), /City/);
+    assert.match(validateAddress({ ...good, city: 'C' }), /from the list/);
+    assert.match(validateAddress({ ...good, governorate: 'america', city: 'new york' }), /from the list/);
     assert.match(validateAddress({ ...good, street: '' }), /Street/);
     assert.match(validateAddress({ ...good, contactPhone: '123' }), /phone/);
 });
