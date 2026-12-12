@@ -2,8 +2,8 @@
 const express = require('express');
 const { getLocations } = require('../controllers/locationController');
 
-const router = express.Router();
+const locationRouter = express.Router();
 
-router.get('/', getLocations);
+locationRouter.get('/', getLocations);
 
-module.exports = router;
+module.exports = locationRouter;
