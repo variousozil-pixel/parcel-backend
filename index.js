@@ -7,6 +7,7 @@
 //   - routes use the versioned /api/v1 prefix (Lecture 3)
 //   - a 404 handler and an error handler are added at the end
 
+const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
@@ -25,12 +26,16 @@ const warehouseRouter = require('./routes/warehouseRoutes');
 const notificationRouter = require('./routes/notificationRoutes');
 const { apiLimiter } = require('./middlewares/rateLimiters');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
+const { securityHeaders } = require('./middlewares/securityHeaders');
 
 // Create an instance of the Express application
 const app = express();
 
 // Do not advertise that we use Express
 app.disable('x-powered-by');
+
+// Security headers on every response (CSP, no framing, HSTS on HTTPS)
+app.use(securityHeaders);
 
 // Parse JSON request bodies (max 10kb, no compressed bodies)
 app.use(express.json({ limit: '10kb', inflate: false }));
@@ -56,6 +61,12 @@ app.use('/api/v1/track', trackingRouter);
 app.use('/api/v1/driver', driverRouter);
 app.use('/api/v1/warehouse', warehouseRouter);
 app.use('/api/v1/notifications', notificationRouter);
+
+// The website itself: the backend serves the frontend folder, so pages and
+// API share one HTTPS address (the secure SameSite cookie then just works).
+if (process.env.FRONTEND_DIR) {
+  app.use(express.static(path.resolve(process.env.FRONTEND_DIR), { extensions: ['html'] }));
+}
 
 // Nothing matched -> 404, then the error handler (always last)
 app.use(notFound);
