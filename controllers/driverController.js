@@ -5,7 +5,8 @@
 const shipmentModel = require('../models/shipmentModel');
 const deliveryRunModel = require('../models/deliveryRunModel');
 const { canTransition, statusAfterFailedAttempt } = require('../utils/shipmentStatus');
-const { logEvent } = require('../models/auditLogModel');
+const { logEvent, countEvents } = require('../models/auditLogModel');
+const { MAX_WRONG_CODES, codeTriesLeft } = require('../utils/trackingCodes');
 const { toPositiveInt, isValidSealNumber } = require('../utils/validators');
 
 // Fixed reasons (no free text, so nothing personal ends up on the public tracking page)
@@ -82,9 +83,26 @@ const confirmDelivery = async (req, res) => {
     const shipment = await loadJob(req, res, 'delivery');
     if (!shipment) return;
 
+    // Wrong codes on THIS delivery attempt (since the parcel went out for delivery)
+    const wrongSoFar = await countEvents('DELIVERY_CODE_WRONG', shipment.tracking_number, shipment.updated_at);
+    if (codeTriesLeft(wrongSoFar) === 0) {
+        return res.status(423).json({
+            message: `Too many wrong codes (${MAX_WRONG_CODES}). Report the parcel as not delivered and contact the admin.`
+        });
+    }
+
     if (code !== shipment.confirmation_code) {
         await logEvent({ userId: req.user.id, eventType: 'DELIVERY_CODE_WRONG', details: shipment.tracking_number, ip: req.ip });
-        return res.status(400).json({ message: 'Wrong confirmation code. Ask the recipient for the code from the sender.' });
+        const left = codeTriesLeft(wrongSoFar + 1);
+        if (left === 0) {
+            await logEvent({ userId: req.user.id, eventType: 'DELIVERY_CODE_LOCKED', details: shipment.tracking_number, ip: req.ip });
+            return res.status(423).json({
+                message: `Too many wrong codes (${MAX_WRONG_CODES}). Report the parcel as not delivered and contact the admin.`
+            });
+        }
+        return res.status(400).json({
+            message: `Wrong confirmation code. Ask the recipient for the code from the sender. ${left} tries left.`
+        });
     }
     if (await move(req, res, shipment, 'delivered', 'Delivered to the recipient')) {
         await deliveryRunModel.completeIfFinished(shipment.delivery_run_id);

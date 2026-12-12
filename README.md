@@ -11,6 +11,15 @@ Logins use **server-side sessions**: the HttpOnly cookie holds only a random ses
 and the session itself is stored (hashed) in MySQL, so the server can monitor and end any
 session.
 
+## Live website
+
+The whole application is hosted on Railway over HTTPS: https://parcel-backend-production.up.railway.app
+
+Railway builds the backend from the `main` branch with the `Dockerfile`, copies in the frontend
+repository (https://github.com/variousozil-pixel/parcel-frontend) and connects to a Railway MySQL
+database. Railway provides the HTTPS certificate, so the app runs with `TRUST_PROXY=1` and
+`COOKIE_SECURE=true`. Notifications use HTTP polling (`GET /api/v1/notifications`), not WebSockets.
+
 Built with Node.js, Express and MySQL using the MVC structure of the module's lab template
 (`web-backend-base`), which this project started from and then extended and corrected.
 
