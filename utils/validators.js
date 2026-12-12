@@ -3,6 +3,8 @@
 // which makes them easy to unit test (see tests/validators.test.js).
 // Based on the lab's validators, with a few additions for this project.
 
+const { isValidLocation } = require('./locations');
+
 // Trim spaces. Used for names, cities, etc.
 const cleanText = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -50,8 +52,7 @@ const validateRegistration = ({ name, email, password, phone }) => {
 // Checks a pickup address. Returns the first error message, or null if valid.
 const validateAddress = ({ label, governorate, city, street, building, contactPhone }) => {
     if (!isValidText(label, 2, 50)) return 'Label must be 2 to 50 characters (e.g. Home, Shop)';
-    if (!isValidText(governorate, 2, 50)) return 'Governorate must be 2 to 50 characters';
-    if (!isValidText(city, 2, 100)) return 'City must be 2 to 100 characters';
+    if (!isValidLocation(governorate, city)) return 'Please choose a governorate and city from the list';
     if (!isValidText(street, 3, 255)) return 'Street must be 3 to 255 characters';
     if (!isValidText(building, 1, 100)) return 'Building must be 1 to 100 characters';
     if (!isValidPhone(contactPhone)) return 'Contact phone must be 8 to 15 digits';
@@ -62,8 +63,7 @@ const validateAddress = ({ label, governorate, city, street, building, contactPh
 const validateRecipient = ({ name, phone, governorate, city, street, building }) => {
     if (!isValidText(name, 2, 100)) return 'Recipient name must be 2 to 100 characters';
     if (!isValidPhone(phone)) return 'Recipient phone must be 8 to 15 digits';
-    if (!isValidText(governorate, 2, 50)) return 'Recipient governorate must be 2 to 50 characters';
-    if (!isValidText(city, 2, 100)) return 'Recipient city must be 2 to 100 characters';
+    if (!isValidLocation(governorate, city)) return 'Please choose the recipient governorate and city from the list';
     if (!isValidText(street, 3, 255)) return 'Recipient street must be 3 to 255 characters';
     if (!isValidText(building, 1, 100)) return 'Recipient building must be 1 to 100 characters';
     return null;

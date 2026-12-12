@@ -7,6 +7,7 @@ const pricingModel = require('../models/pricingModel');
 const { RULE_KEYS, getZone, calculatePrice } = require('../utils/pricing');
 const { logEvent } = require('../models/auditLogModel');
 const { cleanText, isValidText } = require('../utils/validators');
+const { isValidLocation } = require('../utils/locations');
 
 // GET /api/v1/pricing  (public)
 const getPriceList = async (req, res) => {
@@ -23,9 +24,9 @@ const getPriceList = async (req, res) => {
 const getQuote = async (req, res) => {
     const { from, to, weightKg, isExpress } = req.body;
 
-    const placeOk = (p) => p && isValidText(p.governorate, 2, 50) && isValidText(p.city, 2, 100);
+    const placeOk = (p) => p && isValidLocation(p.governorate, p.city);
     if (!placeOk(from) || !placeOk(to)) {
-        return res.status(400).json({ message: 'from and to must each have a governorate and a city' });
+        return res.status(400).json({ message: 'Please choose the governorates and cities from the list' });
     }
     if (isExpress !== undefined && typeof isExpress !== 'boolean') {
         return res.status(400).json({ message: 'isExpress must be true or false' });
