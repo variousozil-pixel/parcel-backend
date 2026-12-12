@@ -4,7 +4,6 @@
 
 const shipmentModel = require('../models/shipmentModel');
 const { canTransition } = require('../utils/shipmentStatus');
-const { notifyStatusChange } = require('../utils/shipmentEvents');
 const { logEvent } = require('../models/auditLogModel');
 const { toPositiveInt } = require('../utils/validators');
 
@@ -40,7 +39,6 @@ const checkIn = async (req, res) => {
     const changed = await shipmentModel.changeStatus(shipment.id, shipment.status, 'at_warehouse', req.user.id, note);
     if (!changed) return res.status(409).json({ message: 'The shipment changed in the meantime, please refresh' });
 
-    notifyStatusChange(shipment, 'at_warehouse');
     return res.status(200).json({ message: 'Parcel checked in' });
 };
 

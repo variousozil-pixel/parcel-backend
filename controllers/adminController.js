@@ -121,7 +121,9 @@ const updateUserStatus = async (req, res) => {
 
 // GET /api/v1/admin/sessions  - all active sessions (who, from which IP and browser, since when)
 const getActiveSessions = async (req, res) => {
-    const sessions = await sessionModel.findActive();
+    // isCurrent marks the admin's own session, so the page doesn't offer to end it
+    const sessions = (await sessionModel.findActive())
+        .map((s) => ({ ...s, isCurrent: s.id === req.user.sessionId }));
     return res.status(200).json({ count: sessions.length, sessions });
 };
 

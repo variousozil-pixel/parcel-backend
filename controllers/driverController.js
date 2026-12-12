@@ -5,7 +5,6 @@
 const shipmentModel = require('../models/shipmentModel');
 const deliveryRunModel = require('../models/deliveryRunModel');
 const { canTransition, statusAfterFailedAttempt } = require('../utils/shipmentStatus');
-const { notifyStatusChange } = require('../utils/shipmentEvents');
 const { logEvent } = require('../models/auditLogModel');
 const { toPositiveInt, isValidSealNumber } = require('../utils/validators');
 
@@ -49,7 +48,6 @@ async function move(req, res, shipment, toStatus, note, extra = {}) {
         res.status(409).json({ message: 'The shipment changed in the meantime, please refresh' });
         return false;
     }
-    notifyStatusChange(shipment, toStatus);
     return true;
 }
 

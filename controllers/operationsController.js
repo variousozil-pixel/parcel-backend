@@ -8,7 +8,6 @@ const deliveryRunModel = require('../models/deliveryRunModel');
 const userModel = require('../models/userModel');
 const { findRecent } = require('../models/auditLogModel');
 const { STATUSES, canTransition } = require('../utils/shipmentStatus');
-const { notifyStatusChange } = require('../utils/shipmentEvents');
 const { toPositiveInt } = require('../utils/validators');
 
 // Checks the id belongs to an active driver.
@@ -56,7 +55,6 @@ const assignPickupDriver = async (req, res) => {
     );
     if (!changed) return res.status(409).json({ message: 'The shipment changed in the meantime, please refresh' });
 
-    notifyStatusChange(shipment, 'assigned');
     return res.status(200).json({ message: `Pickup assigned to ${driver.name}` });
 };
 
@@ -87,10 +85,7 @@ const createDeliveryRun = async (req, res) => {
         const ok = await shipmentModel.changeStatus(
             s.id, 'at_warehouse', 'out_for_delivery', req.user.id, 'Out for delivery', { delivery_run_id: runId }
         );
-        if (ok) {
-            sent++;
-            notifyStatusChange(s, 'out_for_delivery');
-        }
+        if (ok) sent++;
     }
     return res.status(201).json({ message: `Delivery run created with ${sent} parcels for ${driver.name}`, runId });
 };
