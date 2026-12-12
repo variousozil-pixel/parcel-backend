@@ -1,27 +1,28 @@
 # Parcel Management System – Backend
 
-REST API for the **Parcel Management System**, a KH5041CMD (The Internet and Web Technologies)
-coursework project in the Transportation & Logistics category. Senders, such as small online
-shops, book shipments and see the price before confirming. A driver collects each parcel, seals
-it and brings it to the warehouse, where warehouse staff check it in. The parcel then goes out
-for delivery with other parcels, and the recipient confirms delivery with a 4-digit code.
-Anyone can follow a parcel's status with its tracking number.
+This is the REST API for the **Parcel Management System**, my coursework for the KH5041CMD
+(The Internet and Web Technologies) module in the Transportation & Logistics category. Senders,
+like small online shops, book a shipment and get a price before they confirm. A driver then
+collects the parcel, seals it and takes it to the warehouse, where warehouse staff check it in.
+After that, the parcel goes out for delivery together with other parcels, and the recipient
+confirms delivery with a 4-digit code. Anyone can check a parcel's status with its tracking number.
 
-Logins use **server-side sessions**: the HttpOnly cookie holds only a random session ID,
-and the session itself is stored (hashed) in MySQL, so the server can monitor and end any
-session.
+Logging in works with **server-side sessions**. The HttpOnly cookie only holds a random session ID,
+and the session is saved (hashed) in MySQL, so the server can see and end any session.
 
 ## Live website
 
-The whole application is hosted on Railway over HTTPS: https://parcel-backend-production.up.railway.app
+https://parcel-backend-production.up.railway.app
 
-Railway builds the backend from the `main` branch with the `Dockerfile`, copies in the frontend
-repository (https://github.com/variousozil-pixel/parcel-frontend) and connects to a Railway MySQL
-database. Railway provides the HTTPS certificate, so the app runs with `TRUST_PROXY=1` and
-`COOKIE_SECURE=true`. Notifications use HTTP polling (`GET /api/v1/notifications`), not WebSockets.
+The whole app runs on Railway with an HTTPS domain. Railway builds the backend from the `main`
+branch using the `Dockerfile`, adds the frontend
+(https://github.com/variousozil-pixel/parcel-frontend) into it and connects it to a Railway MySQL
+database. Since Railway handles the HTTPS certificate, the app is set to trust its proxy
+(`TRUST_PROXY=1`) and only send cookies over HTTPS (`COOKIE_SECURE=true`). Notifications use HTTP
+polling (`GET /api/v1/notifications`) instead of WebSockets.
 
-Built with Node.js, Express and MySQL using the MVC structure of the module's lab template
-(`web-backend-base`), which this project started from and then extended and corrected.
+It's built with Node.js, Express and MySQL, using the MVC layout from the module's lab template
+(`web-backend-base`), which I started from and then extended and fixed.
 
 ## Third-party packages
 All of these were introduced in the module labs.
