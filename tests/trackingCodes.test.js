@@ -20,3 +20,12 @@ test('isValidTrackingNumber rejects anything else', () => {
 test('confirmation codes are always 4 digits', () => {
     for (let i = 0; i < 200; i++) assert.match(generateConfirmationCode(), /^\d{4}$/);
 });
+
+test('driver gets 15 tries at the delivery code, then is locked out', () => {
+    const { MAX_WRONG_CODES, codeTriesLeft } = require('../utils/trackingCodes');
+    assert.strictEqual(MAX_WRONG_CODES, 15);
+    assert.strictEqual(codeTriesLeft(0), 15);
+    assert.strictEqual(codeTriesLeft(14), 1);
+    assert.strictEqual(codeTriesLeft(15), 0);
+    assert.strictEqual(codeTriesLeft(20), 0); // never negative
+});
