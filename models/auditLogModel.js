@@ -32,4 +32,15 @@ async function findRecent(limit = 100) {
     return rows;
 }
 
-module.exports = { logEvent, findRecent };
+// How many times one event happened for one item since a time,
+// e.g. wrong delivery codes for one parcel on its current delivery attempt.
+async function countEvents(eventType, details, since) {
+    const [rows] = await db.query(
+        `SELECT COUNT(*) AS total FROM audit_logs
+         WHERE event_type = ? AND details = ? AND created_at >= ?`,
+        [eventType, details, since]
+    );
+    return rows[0].total;
+}
+
+module.exports = { logEvent, findRecent, countEvents };
