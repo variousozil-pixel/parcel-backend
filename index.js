@@ -34,6 +34,13 @@ const app = express();
 // Do not advertise that we use Express
 app.disable('x-powered-by');
 
+// When hosted, HTTPS is handled by the hosting platform's proxy in front of
+// the app. TRUST_PROXY=1 tells Express to trust its X-Forwarded-* headers, so
+// req.secure and req.ip (used by rate limiting and the security log) are right.
+if (process.env.TRUST_PROXY === '1') {
+  app.set('trust proxy', 1);
+}
+
 // Security headers on every response (CSP, no framing, HSTS on HTTPS)
 app.use(securityHeaders);
 
